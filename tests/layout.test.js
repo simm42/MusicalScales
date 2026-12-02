@@ -39,4 +39,7 @@ test('fingering, slurs and syllables add room', () => {
   assert(b.above > a.above, 'fingering numbers need room above');
   const c = lineLayout([[0, 1]], plain, ['treble', 'treble'], { syllables: true }).extents[0];
   assert(c.below > a.below, 'sol-fa syllables need room below');
+  // a piece's bar number over the clef: room for it even when the music stays low
+  const d = lineLayout([[0, 1]], plain, ['treble', 'treble'], { barNumbers: true }).extents[0];
+  assert(d.above >= 34 && d.above >= a.above, String(d.above));
 });

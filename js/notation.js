@@ -96,7 +96,7 @@ export function renderScore(container, exercise, seq, { clefMode = 'change', com
   // Each line gets the room its own music needs: notes high above or low below the stave
   // (ledger lines), stems, fingering, slurs, dots and sol-fa syllables – music close to the
   // stave packs tightly, so more lines fit on a phone. compact: a little tighter still.
-  const { topLine, height } = lineLayout(lines, glyphs, clefs, { compact, syllables: !!syllables, clefAnnotation: !!homeAnn });
+  const { topLine, height } = lineLayout(lines, glyphs, clefs, { compact, syllables: !!syllables, clefAnnotation: !!homeAnn, barNumbers: piece });
   const ctx = newRenderer(container, width, height);
   const pencil = getComputedStyle(container).getPropertyValue('--score-pencil').trim() || '#8f8a99';
   // VexFlow draws ledger lines in a fixed dark grey (#444), almost invisible in dark mode:
@@ -122,6 +122,14 @@ export function renderScore(container, exercise, seq, { clefMode = 'change', com
     if (piece && li === 0 && exercise.meterText) stave.addTimeSignature(exercise.meterText);
     stave.setEndBarType(li === lines.length - 1 ? V.Barline.type.END : V.Barline.type.SINGLE);
     stave.setContext(ctx).draw();
+    // a piece: the number of the bar the line starts with, above the clef (bars counted from 1,
+    // a pickup bar included – as when choosing bars and on the Results tab)
+    if (piece) {
+      ctx.save();
+      ctx.setFont('Arial', compact ? 11 : 12, 'normal', 'italic');
+      ctx.fillText(String(glyphs[line[0]].stepIndex + 1), stave.getX() + 3, stave.getYForLine(0) - BAR_NUMBER_RISE);
+      ctx.restore();
+    }
 
     // accidental state per letter+octave, reset each line (and, in a piece, each bar)
     let state = {};
@@ -369,6 +377,7 @@ export function renderScore(container, exercise, seq, { clefMode = 'change', com
 // ---------------------------------------------------------------- spacing between lines of music
 
 const SP = 10; // VexFlow's space between two stave lines
+const BAR_NUMBER_RISE = 22; // a line's bar number: its baseline this far above the top stave line
 // the diatonic step (7 × octave + letter) that sits on VexFlow's line 0 for each clef
 const CLEF_BASE = { treble: 28, bass: 16, alto: 22, tenor: 20, percussion: 28 };
 
@@ -381,9 +390,10 @@ export function staveLineOf(n, clef) {
  * Where each line's top stave line goes, and the height of the whole score.
  * Room above a line: its highest note (or stem), the follow arrow, fingering, slurs and
  * tuplet numbers. Room below: its lowest note (or stem), dots and slurs under the notes,
- * the 8 under a tenor's clef and sol-fa syllables. Lines are never closer than a minimum.
+ * the 8 under a tenor's clef and sol-fa syllables; a piece's bar number above the clef.
+ * Lines are never closer than a minimum.
  */
-export function lineLayout(lines, glyphs, clefs, { compact = false, syllables = false, clefAnnotation = false } = {}) {
+export function lineLayout(lines, glyphs, clefs, { compact = false, syllables = false, clefAnnotation = false, barNumbers = false } = {}) {
   const midOf = (gi) => {
     const ls = glyphs[gi].notes.map((n) => staveLineOf(n, clefs[gi]));
     return (Math.min(...ls) + Math.max(...ls)) / 2;
@@ -419,7 +429,8 @@ export function lineLayout(lines, glyphs, clefs, { compact = false, syllables = 
       // a position-change line reaches two spaces beyond the stave either side
       if (g.shift) { top = Math.min(top, -2 * SP - 4); bottom = Math.max(bottom, 6 * SP + 4); }
     }
-    const above = -top + 22 + (finger ? 14 : 0) + (slur || tuplet ? 10 : 0);
+    let above = -top + 22 + (finger ? 14 : 0) + (slur || tuplet ? 10 : 0);
+    if (barNumbers) above = Math.max(above, BAR_NUMBER_RISE + 12); // room for the bar number over the clef
     let below = bottom - 4 * SP + 8 + (slur || dots ? 8 : 0) + (clefAnnotation ? 10 : 0);
     if (syllables) below = Math.max(below, Math.max(26, bottom - 4 * SP + 20) + 8);
     return { above, below };
