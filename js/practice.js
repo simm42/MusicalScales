@@ -360,6 +360,27 @@ export function splitMergedRepeats(notes, events, alignment, { minDipDb = 4 } = 
   return result;
 }
 
+/**
+ * What the live tuning bar shows: how far the pitch heard is from the note that should be
+ * played – a C played closer to C♯ is "C, far too sharp", not "C♯, flat". Only a pitch a
+ * semitone or more from every note expected is shown as the nearest note instead (a wrong note).
+ * The notes either side come next: as one note ends the arrow may already be on the next.
+ * @param {number} m pitch heard (sounding MIDI, fractional)
+ * @param {number[]} [midis] the notes expected now (sounding MIDI)
+ * @param {number[]} [nearby] the notes just before and after
+ * @returns {{ midi:number, cents:number, expected:boolean }}
+ */
+export function liveTarget(m, midis = [], nearby = []) {
+  for (const set of [midis, nearby]) {
+    const list = (set || []).filter((x) => x != null && isFinite(x));
+    if (!list.length) continue;
+    const t = list.reduce((a, x) => (Math.abs(m - x) < Math.abs(m - a) ? x : a), list[0]);
+    if (Math.abs(m - t) < 1) return { midi: t, cents: (m - t) * 100, expected: true };
+  }
+  const r = Math.round(m);
+  return { midi: r, cents: (m - r) * 100, expected: false };
+}
+
 export const RUN = {
   calibrateSec: 0.8,
   endAfterLastSec: 1.5,
@@ -545,16 +566,19 @@ export class PracticeSession {
     const voiced = f.rms >= gate && f.freq > 0 && f.clarity >= 0.6 && f.freq >= this.minFreq && f.freq <= this.maxFreq;
     if (!voiced) { this.smooth = []; this.on.pitch(null); return; }
     let m = freqToMidi(f.freq, a4);
-    // fold an octave error towards the expected note for display only
+    // fold an octave error towards the expected note for display only (also when it is out of tune)
     const k = this.soundingEvent();
     const ev = this.o.seq.events[k];
     if (ev) {
       const exp = ev.midis[0];
-      const r = Math.round(m);
-      if (Math.abs(r - exp) === 12) m += exp - r;
+      const oct = Math.round((m - exp) / 12) * 12;
+      if (Math.abs(oct) === 12 && Math.abs(m - oct - exp) < 1) m -= oct;
     }
     // smoothing: ~1 vibrato cycle with vibrato, a few frames without
     const span = settings.vibrato || settings.instrument === 'voice' ? 0.2 : 0.035;
+    // a new note: don't average it with the last one (an in-between pitch would show)
+    const lastM = this.smooth.length ? this.smooth[this.smooth.length - 1].m : null;
+    if (lastM != null && Math.abs(m - lastM) > 0.75) this.smooth = [];
     this.smooth.push({ t: f.t, m });
     while (this.smooth.length && f.t - this.smooth[0].t > span) this.smooth.shift();
     const avg = this.smooth.reduce((a, x) => a + x.m, 0) / this.smooth.length;

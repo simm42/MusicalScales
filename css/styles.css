@@ -410,6 +410,9 @@ body.cast .arrow { border-left-width: 6px; border-right-width: 6px; border-top-w
 .m-light { width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); border: 2px solid var(--border); transition: background .05s; }
 .m-light.accent { border-color: var(--accent); }
 .m-light.on { background: var(--accent); }
+.m-tuner { margin-top: 0; }
+.m-tuner .meter { height: 130px; }
+.m-tuner[hidden] { display: none; }
 
 /* narrow phones: one-line header */
 @media (max-width: 520px) {

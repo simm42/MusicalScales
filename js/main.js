@@ -15,7 +15,7 @@ import { renderScore, renderKeySignature, markNote } from './notation.js';
 import { describeOptions, shortOptions } from './settingsText.js';
 import { precisionAt, linearScore, scoreClass } from './precision.js';
 import { AudioEngine, MicError } from './audio/mic.js';
-import { PracticeSession } from './practice.js';
+import { PracticeSession, liveTarget } from './practice.js';
 import { Player } from './playback.js';
 import { encodeWav } from './audio/wav.js';
 import { APP_VERSION } from './version.js';
@@ -567,9 +567,14 @@ async function startSession() {
           meter.setReadout(pv.event.notes.map((n) => noteName(n)).join(' + '), pv.pair.map((c) => (c == null ? '–' : fmtCents(c).replace(' cents', ''))).join(' / ') + ' cents', hintText());
           return;
         }
-        const cents = (pv.midi - Math.round(pv.midi)) * 100;
-        meter.setBar(0, cents, p);
-        meter.setReadout(liveNoteName(pv.midi, pv.event), fmtCents(cents), hintText());
+        // measured from the note that should be played (unless it is a semitone or more away: a wrong note)
+        const evs = runSeq ? runSeq.events : [];
+        const at = (i) => (evs[i] ? evs[i].midis : []);
+        const tg = liveTarget(pv.midi, at(pv.event), [...at(pv.event - 1), ...at(pv.event + 1)]);
+        // its spelling from the note it belongs to (this one, or the one either side)
+        const k = [pv.event, pv.event - 1, pv.event + 1].find((i) => at(i).includes(tg.midi));
+        meter.setBar(0, tg.cents, p);
+        meter.setReadout(liveNoteName(tg.midi, k ?? pv.event), fmtCents(tg.cents), hintText());
       },
       arrow: (k) => placeArrow(toFull(k)),
       rest: (beat) => restArrow(beat), // between notes: along the rest, in time
@@ -1549,12 +1554,17 @@ function setTab(tab) {
         setA4: (v) => { prefs.a4 = Math.min(446, Math.max(415, Number(v) || 440)); savePrefs(); },
         getInstrument: () => settings.instrument,
         setInstrument: (inst) => { const next = { ...settings, instrument: inst }; setSettings({ ...next, ...playableRange(next) }); if (calWizard) calWizard.refresh(); },
-        beforeStart: () => { if (calWizard) calWizard.cancel(''); },
+        beforeStart: () => { if (calWizard) calWizard.cancel(''); if (metroCard) metroCard.stopListening(); },
       });
       metroCard = new MetronomeCard({
         engine,
         getBpm: () => settings.bpm,
         setBpm: (bpm) => setGlobal({ bpm }),
+        getInstrument: () => settings.instrument,
+        getA4: a4,
+        getPrec: () => prec(),
+        // the microphone is for one thing at a time: the tuner or calibrating stops
+        beforeListen: () => { if (tunerPage && (tunerPage.running || tunerPage.starting)) tunerPage.stop(); if (calWizard) calWizard.cancel(''); },
       });
       calWizard = new CalibrationWizard({
         engine,
@@ -1586,6 +1596,7 @@ function applyTheme(t) {
   $('themeBtn').setAttribute('aria-label', `Colour theme: ${t}. Click to change.`);
   meter.refreshPalette();
   if (tunerPage) tunerPage.meter.refreshPalette();
+  if (metroCard && metroCard.meter) metroCard.meter.refreshPalette();
   if (exercise) redrawKeepingColours();
 }
 let theme = (() => { try { return localStorage.getItem('scales.theme') || 'auto'; } catch { return 'auto'; } })();

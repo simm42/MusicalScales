@@ -227,6 +227,9 @@
           <button class="btn" id="mStart" type="button">▶ Start metronome</button>
         </div>
         <div class="m-lights" id="mLights" aria-hidden="true"></div>
+        <label class="check"><input type="checkbox" id="mListen" checked> Show the note I'm playing while the metronome plays (uses the microphone)</label>
+        <div class="notice error" id="mError" hidden></div>
+        <div class="tuner m-tuner" id="mMeter" hidden></div>
         <p class="small muted" style="margin:0">Uses the same tempo as scales (Tempo in Config, used by Play and the practice metronome). Pieces have their own tempo on the Practice page.</p>
       </div>
     </div>
@@ -320,7 +323,7 @@
           <li><b>⌒ Slurred</b> switches slurs on and off (for the one-note-per-beat rhythms).</li>
           <li><b>▶ Play</b> plays the exercise to you, with an arrow following the music (moving along rests too).</li>
           <li><b>Start</b>: the app listens to the room for a moment (stay quiet), then says <b>“Play now”</b>. Take your time – it waits for you to begin.</li>
-          <li>While you play, the <b>tuning bar</b> on the left shows each note: in the middle and green is in tune, higher up is sharp, lower down is flat. The <b>arrow</b> above the music shows the note to play next: once you have played a note for about its length, the arrow moves on to the next one (over a rest it moves along in time). If you stop a note well short, the arrow stays on it. The music scrolls along with you.</li>
+          <li>While you play, the <b>tuning bar</b> on the left shows each note: in the middle and green is in tune, higher up is sharp, lower down is flat. It always measures from the note you should be playing – a C played so sharp it is nearly C♯ shows as <b>C, far too sharp</b>, not C♯ flat. Only a note a whole semitone or more away is shown as the note it is (a wrong note). The <b>arrow</b> above the music shows the note to play next: once you have played a note for about its length, the arrow moves on to the next one (over a rest it moves along in time). If you stop a note well short, the arrow stays on it. The music scrolls along with you.</li>
           <li>The run ends by itself when you reach the end, or press <b>Stop</b>.</li>
           <li><b>Phone held sideways:</b> the top of the Practice page is one slim bar – <b>Start</b>, <b>▶ Play</b>, <b>◀ ▶</b> (the previous or next piece, or syllabus exercise), the title, and <b>⋯</b>. Tap <b>⋯</b> for everything else: the rhythm buttons, the piece's tempo, <b>✂ Choose bars</b>, <b>Edit piece</b>, <b>Back to scales</b> and <b>📺 TV</b>. The extra options close by themselves when you press <b>Play</b> or <b>Start</b>, tap the music, or leave them for a few seconds, so the music gets the whole screen.</li>
         </ul>
@@ -355,7 +358,7 @@
           <li>Tick <b>Metronome with one-bar count-in</b> (Config, Listening) to play along with clicks. For scales, set the speed with <b>Tempo</b> in Config.</li>
           <li>The same tempo is used by <b>▶ Play</b>.</li>
           <li><b>Pieces have their own tempo</b>, set with <b>−</b> and <b>+</b> above the music on the Practice page while you practise them – Play and the metronome follow it, and the tempo in Config stays for your scales. See <b>Pieces</b> below.</li>
-          <li>There's also a separate metronome on the <b>Tuner</b> tab for any practice, with beats in a bar and a <b>Tap tempo</b> button.</li>
+          <li>There's also a separate metronome on the <b>Tuner</b> tab for any practice, with beats in a bar and a <b>Tap tempo</b> button. While it plays it can listen and show the note you are playing and how in tune it is (the nearest note, as there is no music to follow) – untick <b>Show the note I'm playing</b> if you only want the clicks.</li>
         </ul>
       </details>
 
